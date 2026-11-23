@@ -12,13 +12,15 @@ installs missing packages, downloads the data if needed, and writes outputs next
 
 | notebook | what it does | runtime |
 |---|---|---|
-| `01_data_eda.ipynb` | download, clean, curator coverage, sparsity, debut rates, collection coverage | ~1 min |
-| `02_baselines.ipynb` | popularity, recency, collection, curator-collab, common neighbors, Adamic–Adar, Node2Vec; cold-start baselines | ~12 min CPU |
-| `03_gnn.ipynb` | R-GCN / HeteroConv / HGT / GraphSAGE / GAT / feature-only MLP, leak check, design check, curator ablation, test-time curator removal | hours on CPU; GPU recommended |
-| `04_analysis.ipynb` | report tables and figures: main results, ablation CIs, subgroups, cold start, limitations, case studies | ~1 min, needs 02 and 03 |
+| [`01_data_eda.ipynb`](https://colab.research.google.com/github/xinyuezhang-shirley/cs224w-project/blob/main/notebooks/01_data_eda.ipynb) | download, clean, curator coverage, sparsity, debut rates, collection coverage | ~1 min |
+| [`02_baselines.ipynb`](https://colab.research.google.com/github/xinyuezhang-shirley/cs224w-project/blob/main/notebooks/02_baselines.ipynb) | popularity, recency, collection, curator-collab, common neighbors, Adamic–Adar, Node2Vec; cold-start baselines | ~12 min CPU |
+| [`03_gnn.ipynb`](https://colab.research.google.com/github/xinyuezhang-shirley/cs224w-project/blob/main/notebooks/03_gnn.ipynb) | R-GCN / HeteroConv / HGT / GraphSAGE / GAT / feature-only MLP, leak check, design check, curator ablation, test-time curator removal | hours on CPU (GPU recommended); minutes with `FETCH_RESULTS = True` |
+| [`04_analysis.ipynb`](https://colab.research.google.com/github/xinyuezhang-shirley/cs224w-project/blob/main/notebooks/04_analysis.ipynb) | report tables and figures: main results, ablation CIs (seed-aware), where curators can help, test-time removal, subgroups, cold start, limitations, case studies | ~2 min; downloads saved results if 02/03 were not run |
 
-Run them in order: 01, 02, 03, 04. Notebook 04 trains nothing. It reads the files that 02 and 03
-save in `results/`. On Colab, set `USE_DRIVE = True` in the second cell to keep data and results
+The links open each notebook in Colab. Run them in order: 01, 02, 03, 04. Notebook 04 trains
+nothing. It reads the files that 02 and 03 save in `results/`; if they are missing (e.g. on a fresh
+Colab runtime), it downloads the saved results of every run from this repository. Notebook 03 can
+do the same with `FETCH_RESULTS = True`, which loads the saved runs instead of training them. On Colab, set `USE_DRIVE = True` in the second cell to keep data and results
 in `MyDrive/moma-project` across sessions. Otherwise, everything is lost when the runtime resets.
 
 `03_gnn` saves every run as it finishes and skips runs that already exist with the same config.
@@ -35,7 +37,7 @@ snapshots, metrics and evaluation. **If you change one of them, change it in all
 uv venv --python 3.11 .venv && source .venv/bin/activate
 uv pip install -r requirements.txt
 jupyter lab notebooks/
-python -m pytest          # 37 tests, about 1 minute
+python -m pytest          # 38 tests, about 1 minute
 ```
 
 The tests execute the notebooks' own code cells (see `tests/conftest.py`), so they test exactly
@@ -52,10 +54,12 @@ what runs in Colab. They cover:
 ## Data
 
 - **Exhibitions**: [MoMA Exhibition History](https://github.com/MuseumofModernArt/exhibitions),
-  1,787 exhibitions with 11,273 artists and 316 curators.
+  1,787 exhibitions with 11,273 artists and 316 curators. Pinned to commit `5e1ce97`.
 - **Collection**: [MoMA Collection](https://github.com/MuseumofModernArt/collection)
   `Artworks.csv`, used only for acquisition dates. 4,423 of the exhibited artists have works in
-  the collection. Artists are matched by MoMA ConstituentID, which both datasets share.
+  the collection. Artists are matched by MoMA ConstituentID, which both datasets share. Pinned to
+  commit `51a140d` (October 27, 2026): the repository updates weekly, so the latest version would
+  give slightly different acquisition counts.
 
 ## Design decisions
 
@@ -89,5 +93,13 @@ what runs in Colab. They cover:
     curator's and every exhibition's degree.
   - Exhibition features exclude curator counts, so `none` cannot recover curator information
     through them.
-- **Seeds.** The R-GCN ablation uses 5 seeds and the other models 3. Comparisons use a paired
-  bootstrap over test exhibitions, after averaging seeds per exhibition.
+- **Seeds.** R-GCN with and without curators (the primary comparison) uses 10 seeds, R-GCN with
+  shuffled curators 5, and the other models 3. `04_analysis` reports a paired bootstrap over test
+  exhibitions (seeds averaged) and a seed-aware two-level bootstrap that also resamples training
+  seeds; the seed-aware CIs are the ones to quote.
+
+## Blog post
+
+`blog/blog_post.md` is the draft of the Medium post, with its figures in `blog/figures/`.
+`python blog/make_figures.py` regenerates the explanatory figures (graph schema, message-passing
+GIF, temporal splits, pipeline, curator-link result) after `04_analysis` has run.

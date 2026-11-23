@@ -74,3 +74,12 @@ def test_cold_start_baselines(base, test_1960):
         scores = scorer.score(cold)
         assert scores.shape == (len(cold.targets), len(cold.candidates))
         assert np.isfinite(scores).all()
+
+
+def test_person_graph_has_no_self_loops(base):
+    # The 1980 graph is the one where older SciPy kept self-loops after setdiag(0).
+    data = base["data"]
+    test_1980 = base["eval_snapshots"](data, 1980, base["CFG"]["split"])[1]
+    adj = base["PersonGraph"](data).adjacency(test_1980)
+    assert adj.diagonal().sum() == 0
+    assert (adj.data == 1).all() and (adj != adj.T).nnz == 0
