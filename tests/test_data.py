@@ -1,9 +1,9 @@
-"""Cleaning, the integer-indexed dataset and the notebooks' shared code."""
+"""Cleaning, the integer-indexed dataset, and the shared code of the older four notebooks."""
 import nbformat
 import numpy as np
 import pandas as pd
 
-from conftest import NB_DIR
+from conftest import OLD_NB_DIR
 
 ALL = ["01_data_eda.ipynb", "02_baselines.ipynb", "03_gnn.ipynb", "04_analysis.ipynb"]
 WITH_EVAL = ALL[1:]
@@ -13,7 +13,8 @@ SHARED = {"REQUIRED = {": ALL, "CFG = {": ALL, "def load_tables": ALL, "class Mo
 
 
 def test_shared_cells_identical():
-    cells = {n: [c.source for c in nbformat.read(NB_DIR / n, as_version=4).cells] for n in ALL}
+    # The older four-notebook version repeats its core cells in every notebook.
+    cells = {n: [c.source for c in nbformat.read(OLD_NB_DIR / n, as_version=4).cells] for n in ALL}
     for marker, notebooks in SHARED.items():
         versions = {}
         for n in notebooks:

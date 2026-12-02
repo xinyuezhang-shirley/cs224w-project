@@ -1,0 +1,17 @@
+{
+  "curated": {
+    "n_exhibitions": 163,
+    "recall@10": 0.252,
+    "map@10": 0.191,
+    "ndcg@10": 0.271,
+    "recall@20": 0.393,
+    "map@20": 0.189,
+    "ndcg@20": 0.299,
+    "recall@50": 0.569,
+    "map@50": 0.192,
+    "ndcg@50": 0.338,
+    "auc": 0.99,
+    "ap": 0.226
+  },
+  "note": "Recorded in the 2026-11-22 run of the older 03_gnn.ipynb, printed to 3 decimals. A rerun on the same laptop on 2026-12-01 gave MAP@20 = 0.176 and AUC = 0.990."
+}

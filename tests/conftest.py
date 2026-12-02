@@ -1,7 +1,9 @@
-"""Load the notebooks' own code, so the tests check exactly what runs in Colab.
+"""Load the notebook's own code, so the tests check exactly what runs in Colab.
 
-Each fixture executes a notebook's code cells, in order, up to a stop marker (before any long
-training loops). The real data is downloaded on first use, like in the notebooks.
+The fixture executes the code cells of six_degrees_of_moma.ipynb, in order, up to the design
+check that precedes the long training runs. Cells that only download saved results, write EDA
+outputs or run the full baselines are skipped. The real data is downloaded on first use, like in
+the notebook.
 """
 import os
 from pathlib import Path
@@ -9,33 +11,45 @@ from pathlib import Path
 import nbformat
 import pytest
 
-NB_DIR = Path(__file__).resolve().parents[1] / "notebooks"
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOK = ROOT / "six_degrees_of_moma.ipynb"
+OLD_NB_DIR = ROOT / "old_version_notebooks"
+
+# First lines of the code cells that the tests skip, and of the cell they stop before.
+SKIP = ("# The raw data:", "# How our counts relate", "# Coverage and sparsity per decade",
+        "# Artist-curator relationships", "# Overview figure:", "# Collection acquisitions before",
+        "# Run every baseline", "# Cold-start baselines:", "# Saved results of every run",
+        "# Leak check:")
+STOP = "# Design check"
 
 
-def code_cells(name):
-    return [c.source for c in nbformat.read(NB_DIR / name, as_version=4).cells
-            if c.cell_type == "code"]
-
-
-def run_cells(name, stop, skip=()):
-    """Execute code cells of `name` until one starting with `stop`; return the namespace."""
-    os.chdir(NB_DIR)
+def run_notebook(stop=STOP, skip=SKIP):
+    """Execute the notebook's code cells until one starting with `stop`; return the namespace."""
+    os.chdir(ROOT)
     ns = {"display": lambda *a, **k: None, "__name__": "__notebook__"}
-    for src in code_cells(name):
-        if src.startswith(stop):
+    for cell in nbformat.read(NOTEBOOK, as_version=4).cells:
+        if cell.cell_type != "code":
+            continue
+        if cell.source.startswith(stop):
             return ns
-        if not src.startswith(skip):
-            exec(compile(src, name, "exec"), ns)
-    raise AssertionError(f"stop marker {stop!r} not found in {name}")
+        if not cell.source.startswith(skip):
+            exec(compile(cell.source, NOTEBOOK.name, "exec"), ns)
+    raise AssertionError(f"stop marker {stop!r} not found in {NOTEBOOK.name}")
 
 
 @pytest.fixture(scope="session")
-def base():
-    """Notebook 02 up to the baseline runs: data, snapshots, metrics, baselines, Node2Vec."""
-    return run_cells("02_baselines.ipynb", stop="RUN_NODE2VEC")
+def notebook():
+    """Everything up to the training runs: data, snapshots, metrics, baselines, models, training."""
+    return run_notebook()
 
 
 @pytest.fixture(scope="session")
-def gnn():
-    """Notebook 03 up to the experiments: features, graphs, models, training."""
-    return run_cells("03_gnn.ipynb", stop="RUN_TUNING", skip=("RUN_LEAK_CHECK",))
+def base(notebook):
+    """Data, snapshots, metrics and baselines (the same namespace as `gnn`)."""
+    return notebook
+
+
+@pytest.fixture(scope="session")
+def gnn(notebook):
+    """Features, graphs, models and training (the same namespace as `base`)."""
+    return notebook
