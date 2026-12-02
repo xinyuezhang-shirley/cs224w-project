@@ -37,6 +37,16 @@ def run_notebook(stop=STOP, skip=SKIP):
     raise AssertionError(f"stop marker {stop!r} not found in {NOTEBOOK.name}")
 
 
+def run_cell(ns, marker):
+    """Execute the one code cell whose first line starts with `marker` in namespace `ns`. Used for
+    helper cells that sit after the stop marker and need nothing from the analysis cells."""
+    cells = [c.source for c in nbformat.read(NOTEBOOK, as_version=4).cells
+             if c.cell_type == "code" and c.source.startswith(marker)]
+    assert len(cells) == 1, f"{len(cells)} cells start with {marker!r}"
+    exec(compile(cells[0], NOTEBOOK.name, "exec"), ns)
+    return ns
+
+
 @pytest.fixture(scope="session")
 def notebook():
     """Everything up to the training runs: data, snapshots, metrics, baselines, models, training."""
